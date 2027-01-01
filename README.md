@@ -8,7 +8,7 @@ Hệ thống gồm **3 phần tách biệt**:
 | **Backend (BE / API)** – nghiệp vụ, phân quyền, lưu file | NestJS 11, Prisma 6, TypeScript | [`backend/`](backend/) | 4000 |
 | **Cơ sở dữ liệu** | PostgreSQL 16 (chạy trong Docker) | `docker-compose.yml` | 5433 (host) |
 
-Tài liệu nghiệp vụ: [docs/BAO-CAO-LUONG-NGHIEP-VU.md](docs/BAO-CAO-LUONG-NGHIEP-VU.md)
+Tài liệu nghiệp vụ: [docs/BAO-CAO-LUONG-NGHIEP-VU.md](docs/BAO-CAO-LUONG-NGHIEP-VU.md) · **Đưa lên Internet (VPS + tên miền + HTTPS): [docs/TRIEN-KHAI-MAY-CHU.md](docs/TRIEN-KHAI-MAY-CHU.md)**
 
 ---
 
@@ -259,6 +259,7 @@ cd frontend; npm run build; npm start
 | `POSTGRES_PASSWORD` | *(bắt buộc)* | Mật khẩu CSDL |
 | `AUTH_SECRET` | *(bắt buộc)* | Khóa ký phiên đăng nhập, ≥ 32 ký tự |
 | `SEED_ON_EMPTY` | `true` | Tự nạp dữ liệu mẫu khi CSDL trống |
+| `SEED_MODE` | *(trống)* | `production` = chỉ tài khoản quản trị + danh mục, sản phẩm, bảng giá, banner (không có đơn, khách, tài khoản demo) |
 | `SEED_ADMIN_EMAIL` | `admin@3scolor.local` | Email tài khoản quản trị mẫu |
 | `SEED_ADMIN_PASSWORD` | *(trống)* | Mật khẩu quản trị mẫu. Bỏ trống thì không nạp dữ liệu mẫu |
 | `SEED_DEMO_PASSWORD` | = mật khẩu admin | Mật khẩu các tài khoản demo khác |

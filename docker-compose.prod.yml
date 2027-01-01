@@ -1,0 +1,90 @@
+# 3S COLOR – chạy THẬT trên máy chủ (VPS) với tên miền + HTTPS tự động.
+#   docker compose -f docker-compose.prod.yml up -d --build
+# Khác bản phát triển (docker-compose.yml):
+#   - Caddy nhận cổng 80/443, tự xin & gia hạn chứng chỉ HTTPS (Let's Encrypt) cho DOMAIN
+#   - PostgreSQL, API, web KHÔNG mở cổng ra Internet; chỉ Caddy truy cập được web
+#   - Cookie đăng nhập bắt buộc HTTPS (COOKIE_SECURE=true)
+# Xem hướng dẫn: docs/TRIEN-KHAI-MAY-CHU.md
+
+name: 3s-color
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-threescolor}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Cần đặt POSTGRES_PASSWORD trong file .env}
+      POSTGRES_DB: ${POSTGRES_DB:-threescolor}
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    logging: &logging
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+
+  api:
+    build: ./backend
+    restart: always
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-threescolor}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-threescolor}?schema=public
+      AUTH_SECRET: ${AUTH_SECRET:?Cần đặt AUTH_SECRET trong file .env}
+      PORT: 4000
+      CORS_ORIGINS: https://${DOMAIN:?Cần đặt DOMAIN trong file .env}
+      COOKIE_SECURE: "true"
+      STORAGE_DIR: /app/storage
+      SEED_ON_EMPTY: ${SEED_ON_EMPTY:-true}
+      SEED_MODE: ${SEED_MODE:-production}
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@3scolor.local}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
+      SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:-}
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - api-storage:/app/storage
+    logging: *logging
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        API_INTERNAL_URL: http://api:4000
+    restart: always
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      API_INTERNAL_URL: http://api:4000
+      SITE_URL: https://${DOMAIN}
+      TZ: Asia/Ho_Chi_Minh
+    logging: *logging
+
+  caddy:
+    image: caddy:2-alpine
+    restart: always
+    depends_on:
+      - web
+    environment:
+      DOMAIN: ${DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    logging: *logging
+
+volumes:
+  db-data:
+  api-storage:
+  caddy-data:
+  caddy-config:

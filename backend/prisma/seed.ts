@@ -119,6 +119,8 @@ const TEMPLATES: { name: string; price: number; size: string; tags: string[] }[]
   { name: "Mẫu Tem Nhãn Mỹ Phẩm", price: 79000, size: "50x50mm", tags: ["tem nhãn", "mỹ phẩm"] },
 ];
 
+const SEED_MODE_PRODUCTION = process.env.SEED_MODE === "production";
+
 async function main() {
   console.log("→ Xóa dữ liệu cũ…");
   await prisma.$transaction([
@@ -151,22 +153,6 @@ async function main() {
   if (!adminPw || adminPw.length < 8) throw new Error("Hãy đặt SEED_ADMIN_PASSWORD (>= 8 ký tự) trong .env");
   const admin = await prisma.user.create({
     data: { email: adminEmail, name: "Quản trị TD", role: "ADMIN", passwordHash: await bcrypt.hash(adminPw, 10) },
-  });
-  const demoPw = process.env.SEED_DEMO_PASSWORD || adminPw;
-  const customer = await prisma.user.create({
-    data: { email: "khachhang@tddesign.local", name: "Nguyễn Văn Khách", phone: "0901234567", address: "45 Lê Lợi, Quận 1, TP.HCM", passwordHash: await bcrypt.hash(demoPw, 10) },
-  });
-  const demoHash = await bcrypt.hash(demoPw, 10);
-  await prisma.user.create({
-    data: { email: "bientap@tddesign.local", name: "Trần Biên Tập", role: "EDITOR", passwordHash: demoHash },
-  });
-  const designer = await prisma.user.create({ data: { email: "thietke@tddesign.local", name: "Lê Thiết Kế", role: "DESIGNER", passwordHash: demoHash } });
-  const producer = await prisma.user.create({ data: { email: "sanxuat@tddesign.local", name: "Phạm Sản Xuất", role: "PRODUCTION", passwordHash: demoHash } });
-  const customer2 = await prisma.user.create({
-    data: { email: "hoasen@tddesign.local", name: "Công ty TNHH Hoa Sen", phone: "0283456789", address: "12 Nguyễn Huệ, Quận 1, TP.HCM", passwordHash: demoHash },
-  });
-  const customer3 = await prisma.user.create({
-    data: { email: "ancoffee@tddesign.local", name: "An Coffee", phone: "0938111222", address: "88 Võ Văn Tần, Quận 3, TP.HCM", passwordHash: demoHash },
   });
 
   console.log("→ Danh mục, chất liệu, bảng giá…");
@@ -281,6 +267,31 @@ async function main() {
   }
   // Logo thương hiệu nằm sẵn ở public/brand/logo.webp (đổi được trong Admin → Giao diện)
   await prisma.setting.create({ data: { key: "logoUrl", value: "/brand/logo.webp" } });
+
+  // Chạy thật (SEED_MODE=production): chỉ tài khoản quản trị + danh mục, sản phẩm, bảng giá, banner.
+  // Không tạo tài khoản demo, đơn hàng, khách, kho, thu chi, mã giảm giá giả.
+  if (SEED_MODE_PRODUCTION) {
+    console.log(`✔ Xong (chế độ chạy thật). Admin: ${adminEmail} (mật khẩu trong .env)`);
+    return;
+  }
+
+  console.log("→ Tài khoản demo…");
+  const demoPw = process.env.SEED_DEMO_PASSWORD || adminPw;
+  const customer = await prisma.user.create({
+    data: { email: "khachhang@tddesign.local", name: "Nguyễn Văn Khách", phone: "0901234567", address: "45 Lê Lợi, Quận 1, TP.HCM", passwordHash: await bcrypt.hash(demoPw, 10) },
+  });
+  const demoHash = await bcrypt.hash(demoPw, 10);
+  await prisma.user.create({
+    data: { email: "bientap@tddesign.local", name: "Trần Biên Tập", role: "EDITOR", passwordHash: demoHash },
+  });
+  const designer = await prisma.user.create({ data: { email: "thietke@tddesign.local", name: "Lê Thiết Kế", role: "DESIGNER", passwordHash: demoHash } });
+  const producer = await prisma.user.create({ data: { email: "sanxuat@tddesign.local", name: "Phạm Sản Xuất", role: "PRODUCTION", passwordHash: demoHash } });
+  const customer2 = await prisma.user.create({
+    data: { email: "hoasen@tddesign.local", name: "Công ty TNHH Hoa Sen", phone: "0283456789", address: "12 Nguyễn Huệ, Quận 1, TP.HCM", passwordHash: demoHash },
+  });
+  const customer3 = await prisma.user.create({
+    data: { email: "ancoffee@tddesign.local", name: "An Coffee", phone: "0938111222", address: "88 Võ Văn Tần, Quận 3, TP.HCM", passwordHash: demoHash },
+  });
 
   await prisma.coupon.createMany({
     data: [
